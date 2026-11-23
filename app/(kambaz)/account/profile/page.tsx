@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAccountContext, type User } from "../AccountContext";
+import * as client from "../client";
 const field = "mb-3 w-full rounded border border-neutral-300 px-4 py-3 font-sans text-lg";
 export default function Profile() {
   const [profile, setProfile] = useState<User | null>(null);
@@ -14,17 +15,30 @@ export default function Profile() {
     }
     setProfile(currentUser);
   }, [currentUser, router]);
-  const update = () => {
-    if (profile) setCurrentUser(profile);
+  const [message, setMessage] = useState("");
+  const update = async () => {
+    if (!profile) return;
+    try {
+      const user = await client.updateUser(profile);
+      setCurrentUser(user);
+      setMessage("Profile saved");
+    } catch (error) {
+      setMessage(client.errorMessage(error, "Unable to save profile"));
+    }
   };
-  const signout = () => {
-    setCurrentUser(null);
-    router.push("/account/signin");
+  const signout = async () => {
+    try {
+      await client.signout();
+    } finally {
+      setCurrentUser(null);
+      router.push("/account/signin");
+    }
   };
   if (!currentUser || !profile) return null;
   return (
     <div id="wd-profile-screen" className="max-w-md">
       <h1 className="mb-3 text-3xl font-semibold">Profile</h1>
+      {message && <p className="mb-3 rounded bg-neutral-100 px-3 py-2">{message}</p>}
       <input
         id="wd-username"
         placeholder="username"
@@ -58,7 +72,7 @@ export default function Profile() {
         id="wd-dob"
         type="date"
         className={field}
-        value={profile.dob}
+        value={profile.dob ?? ""}
         onChange={(e) => setProfile({ ...profile, dob: e.target.value })}
       />
       <input

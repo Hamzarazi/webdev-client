@@ -1,17 +1,33 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { FaPlus, FaSearch } from "react-icons/fa";
 import AssignmentItem from "./AssignmentItem";
 import DeleteAssignmentDialog from "./DeleteAssignmentDialog";
 import { useAssignmentsStore } from "../../../store/assignmentsStore";
 import { useAccountContext } from "../../../account/AccountContext";
+import * as client from "../../client";
 export default function Assignments() {
   const { cid } = useParams();
   const courseId = String(cid);
   const router = useRouter();
   const allAssignments = useAssignmentsStore((state) => state.assignments);
   const deleteAssignment = useAssignmentsStore((state) => state.deleteAssignment);
+  const setAssignments = useAssignmentsStore((state) => state.setAssignments);
+  useEffect(() => {
+    const load = async () => {
+      try {
+        setAssignments(await client.findAssignmentsForCourse(courseId));
+      } catch {
+        setAssignments([]);
+      }
+    };
+    load();
+  }, [courseId, setAssignments]);
+  const onDeleteAssignment = async (assignmentId: string) => {
+    await client.deleteAssignment(assignmentId);
+    deleteAssignment(assignmentId);
+  };
   const assignments = allAssignments.filter((assignment) => assignment.course === courseId);
   const [pendingDelete, setPendingDelete] = useState<string | null>(null);
   const { currentUser } = useAccountContext();
@@ -80,8 +96,8 @@ export default function Assignments() {
       {pendingDelete && (
         <DeleteAssignmentDialog
           title={pendingTitle}
-          onConfirm={() => {
-            deleteAssignment(pendingDelete);
+          onConfirm={async () => {
+            await onDeleteAssignment(pendingDelete);
             setPendingDelete(null);
           }}
           onCancel={() => setPendingDelete(null)}

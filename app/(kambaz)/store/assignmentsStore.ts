@@ -1,7 +1,15 @@
 "use client";
 import { create } from "zustand";
-import assignmentsJson from "../database/assignments.json";
-export type Assignment = (typeof assignmentsJson)[number] & { until?: string };
+export type Assignment = {
+  _id: string;
+  title: string;
+  course: string;
+  description: string;
+  points: number;
+  due: string;
+  available: string;
+  until?: string;
+};
 export const emptyAssignment: Assignment = {
   _id: "new",
   title: "New Assignment",
@@ -12,19 +20,20 @@ export const emptyAssignment: Assignment = {
   available: "2026-11-15",
   until: "2026-12-08",
 };
+// Client cache of what the server returned; the server is the source of truth
 type AssignmentsStore = {
   assignments: Assignment[];
+  setAssignments: (assignments: Assignment[]) => void;
   addAssignment: (assignment: Assignment) => void;
   updateAssignment: (assignment: Assignment) => void;
   deleteAssignment: (assignmentId: string) => void;
   findAssignment: (assignmentId: string) => Assignment | undefined;
 };
 export const useAssignmentsStore = create<AssignmentsStore>((set, get) => ({
-  assignments: assignmentsJson,
+  assignments: [],
+  setAssignments: (assignments) => set({ assignments }),
   addAssignment: (assignment) =>
-    set((state) => ({
-      assignments: [...state.assignments, { ...assignment, _id: crypto.randomUUID() }],
-    })),
+    set((state) => ({ assignments: [...state.assignments, assignment] })),
   updateAssignment: (assignment) =>
     set((state) => ({
       assignments: state.assignments.map((a) => (a._id === assignment._id ? assignment : a)),

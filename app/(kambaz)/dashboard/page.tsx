@@ -1,28 +1,90 @@
 "use client";
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import CourseCard from "./CourseCard";
 import { emptyCourse, useCoursesStore, type Course } from "../store/coursesStore";
 import { isEnrolled, useEnrollmentsStore } from "../store/enrollmentsStore";
 import { useAccountContext } from "../account/AccountContext";
+import * as client from "../courses/client";
+import { errorMessage } from "../account/client";
 const field = "mb-2 block w-full max-w-xl rounded border border-neutral-300 px-3 py-1.5";
 export default function Dashboard() {
   const courses = useCoursesStore((state) => state.courses);
+  const setCourses = useCoursesStore((state) => state.setCourses);
   const addCourse = useCoursesStore((state) => state.addCourse);
   const updateCourse = useCoursesStore((state) => state.updateCourse);
+  const deleteCourse = useCoursesStore((state) => state.deleteCourse);
   const enrollments = useEnrollmentsStore((state) => state.enrollments);
-  const enroll = useEnrollmentsStore((state) => state.enroll);
-  const unenroll = useEnrollmentsStore((state) => state.unenroll);
+  const setEnrollments = useEnrollmentsStore((state) => state.setEnrollments);
   const [course, setCourse] = useState<Course>(emptyCourse);
   const [showAllCourses, setShowAllCourses] = useState(false);
+  const [error, setError] = useState("");
   const { currentUser } = useAccountContext();
-  const visibleCourses =
-    currentUser && !showAllCourses
-      ? courses.filter((c) => isEnrolled(enrollments, currentUser._id, c._id))
-      : courses;
-  const onAddCourse = () => {
-    const newCourse = addCourse(course);
-    if (currentUser) enroll(currentUser._id, newCourse._id);
+
+  // Signed in: enrolled courses (or all, when the Enrollments toggle is on). Signed out: all courses.
+  const loadCourses = useCallback(async () => {
+    try {
+      if (currentUser) {
+        const [list, myEnrollments] = await Promise.all([
+          showAllCourses ? client.fetchAllCourses() : client.findMyCourses(),
+          client.findMyEnrollments(),
+        ]);
+        setCourses(list);
+        setEnrollments(myEnrollments);
+      } else {
+        setCourses(await client.fetchAllCourses());
+        setEnrollments([]);
+      }
+      setError("");
+    } catch (e) {
+      setCourses([]);
+      setError(errorMessage(e, "Unable to reach the server"));
+    }
+  }, [currentUser, showAllCourses, setCourses, setEnrollments]);
+
+  useEffect(() => {
+    loadCourses();
+  }, [loadCourses]);
+
+  const onAddCourse = async () => {
+    try {
+      const newCourse = await client.createCourse(course);
+      addCourse(newCourse);
+      if (currentUser) setEnrollments(await client.findMyEnrollments());
+      setError("");
+    } catch (e) {
+      setError(errorMessage(e, "Sign in to add a course"));
+    }
   };
+  const onUpdateCourse = async () => {
+    try {
+      const saved = await client.updateCourse(course);
+      updateCourse(saved);
+      setError("");
+    } catch (e) {
+      setError(errorMessage(e, "Select a course with Edit before updating"));
+    }
+  };
+  const onDeleteCourse = async (courseId: string) => {
+    try {
+      await client.deleteCourse(courseId);
+      deleteCourse(courseId);
+    } catch (e) {
+      setError(errorMessage(e, "Unable to delete course"));
+    }
+  };
+  const onToggleEnrollment = async (courseId: string, enrolled: boolean) => {
+    if (!currentUser) return;
+    try {
+      const updated = enrolled
+        ? await client.unenrollFromCourse(currentUser._id, courseId)
+        : await client.enrollIntoCourse(currentUser._id, courseId);
+      setEnrollments(updated);
+      if (!showAllCourses) await loadCourses();
+    } catch (e) {
+      setError(errorMessage(e, "Unable to change enrollment"));
+    }
+  };
+
   return (
     <div id="wd-dashboard">
       <div className="flex items-center justify-between">
@@ -39,6 +101,7 @@ export default function Dashboard() {
         )}
       </div>
       <hr />
+      {error && <p className="mt-2 rounded bg-red-100 px-3 py-2 text-red-800">{error}</p>}
       <h5 className="mt-2 flex flex-wrap items-center gap-2">
         New Course
         <button
@@ -53,7 +116,7 @@ export default function Dashboard() {
           type="button"
           className="rounded bg-yellow-400 px-3 py-1.5 text-sm font-medium"
           id="wd-update-course-click"
-          onClick={() => updateCourse(course)}
+          onClick={onUpdateCourse}
         >
           Update
         </button>
@@ -87,27 +150,23 @@ export default function Dashboard() {
         id="wd-course-description"
       />
       <hr />
-      <h2 id="wd-dashboard-published">Published Courses ({visibleCourses.length})</h2>
+      <h2 id="wd-dashboard-published">Published Courses ({courses.length})</h2>
       <hr />
       <div
         id="wd-dashboard-courses"
         className="grid grid-cols-1 gap-8 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4"
       >
-        {visibleCourses.map((c) => {
+        {courses.map((c) => {
           const enrolled = currentUser ? isEnrolled(enrollments, currentUser._id, c._id) : undefined;
           return (
             <CourseCard
               key={c._id}
               course={c}
               onEdit={() => setCourse(c)}
+              onDelete={() => onDeleteCourse(c._id)}
               enrolled={enrolled}
               onToggleEnrollment={
-                currentUser
-                  ? () =>
-                      enrolled
-                        ? unenroll(currentUser._id, c._id)
-                        : enroll(currentUser._id, c._id)
-                  : undefined
+                currentUser ? () => onToggleEnrollment(c._id, Boolean(enrolled)) : undefined
               }
             />
           );

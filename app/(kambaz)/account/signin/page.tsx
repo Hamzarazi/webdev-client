@@ -2,7 +2,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import * as db from "../../database";
+import * as client from "../client";
 import { useAccountContext } from "../AccountContext";
 const field = "mb-2 w-full rounded border border-neutral-300 px-3 py-2";
 export default function Signin() {
@@ -10,16 +10,15 @@ export default function Signin() {
   const [error, setError] = useState("");
   const { setCurrentUser } = useAccountContext();
   const router = useRouter();
-  const signin = () => {
-    const user = db.users.find(
-      (u) => u.username === credentials.username && u.password === credentials.password,
-    );
-    if (!user) {
-      setError("Invalid username or password");
-      return;
+  const signin = async () => {
+    try {
+      const user = await client.signin(credentials);
+      if (!user) return;
+      setCurrentUser(user);
+      router.push("/dashboard");
+    } catch (error) {
+      setError(client.errorMessage(error, "Invalid username or password"));
     }
-    setCurrentUser(user);
-    router.push("/dashboard");
   };
   return (
     <div id="wd-signin-screen" className="max-w-sm">

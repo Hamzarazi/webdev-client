@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import {
@@ -7,6 +7,7 @@ import {
   useAssignmentsStore,
   type Assignment,
 } from "../../../../store/assignmentsStore";
+import * as client from "../../../client";
 const input = "w-full rounded border border-neutral-300 px-3 py-2 font-sans text-sm";
 const rowLabel = "w-1/3 shrink-0 pt-2 pr-4 text-right text-sm";
 export default function AssignmentEditor() {
@@ -21,16 +22,35 @@ export default function AssignmentEditor() {
   const [assignment, setAssignment] = useState<Assignment>(
     () => findAssignment(assignmentId) ?? { ...emptyAssignment, course: courseId },
   );
-  const save = () => {
-    if (isNew) {
-      addAssignment({ ...assignment, course: courseId });
-    } else {
-      updateAssignment(assignment);
+  const [error, setError] = useState("");
+  // After a refresh the cache is empty, so read the assignment from the server
+  useEffect(() => {
+    if (isNew || findAssignment(assignmentId)) return;
+    client
+      .findAssignmentById(assignmentId)
+      .then(setAssignment)
+      .catch(() => setError("Assignment not found"));
+  }, [isNew, assignmentId, findAssignment]);
+  const save = async () => {
+    try {
+      if (isNew) {
+        const created = await client.createAssignmentForCourse(courseId, {
+          ...assignment,
+          course: courseId,
+        });
+        addAssignment(created);
+      } else {
+        const saved = await client.updateAssignment(assignment);
+        updateAssignment(saved);
+      }
+      router.push(`/courses/${courseId}/assignments`);
+    } catch {
+      setError("Unable to save the assignment");
     }
-    router.push(`/courses/${courseId}/assignments`);
   };
   return (
     <div id="wd-assignments-editor" className="max-w-3xl">
+      {error && <p className="mb-3 rounded bg-red-100 px-3 py-2 text-red-800">{error}</p>}
       <label htmlFor="wd-name" className="mb-1 block text-sm">
         Assignment Name
       </label>
@@ -58,7 +78,7 @@ export default function AssignmentEditor() {
         <input
           id="wd-points"
           type="number"
-          value={assignment.points}
+          value={assignment.points ?? 0}
           onChange={(e) => setAssignment({ ...assignment, points: Number(e.target.value) })}
           className={input}
         />

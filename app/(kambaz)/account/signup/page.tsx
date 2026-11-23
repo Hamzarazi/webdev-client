@@ -3,6 +3,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { emptyUser, useAccountContext } from "../AccountContext";
+import * as client from "../client";
 const field = "mb-2 w-full rounded border border-neutral-300 px-3 py-2";
 export default function Signup() {
   const [username, setUsername] = useState("");
@@ -11,7 +12,7 @@ export default function Signup() {
   const [error, setError] = useState("");
   const { setCurrentUser } = useAccountContext();
   const router = useRouter();
-  const signup = () => {
+  const signup = async () => {
     if (!username || !password) {
       setError("Username and password are required");
       return;
@@ -20,8 +21,15 @@ export default function Signup() {
       setError("Passwords do not match");
       return;
     }
-    setCurrentUser({ ...emptyUser, _id: crypto.randomUUID(), username, password });
-    router.push("/account/profile");
+    try {
+      const { _id: _ignored, ...defaults } = emptyUser;
+      void _ignored;
+      const current = await client.signup({ ...defaults, username, password });
+      setCurrentUser(current);
+      router.push("/account/profile");
+    } catch (error) {
+      setError(client.errorMessage(error, "Unable to sign up"));
+    }
   };
   return (
     <div id="wd-signup-screen" className="max-w-sm">

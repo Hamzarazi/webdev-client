@@ -4,9 +4,10 @@ import { useParams, useRouter } from "next/navigation";
 import { FaAlignJustify } from "react-icons/fa6";
 import CourseNavigation from "./Navigation";
 import Breadcrumb from "./Breadcrumb";
-import { useCoursesStore } from "../../store/coursesStore";
+import { useCoursesStore, type Course } from "../../store/coursesStore";
 import { isEnrolled, useEnrollmentsStore } from "../../store/enrollmentsStore";
 import { useAccountContext } from "../../account/AccountContext";
+import * as client from "../client";
 export default function CoursesLayout({
   children,
 }: Readonly<{
@@ -14,13 +15,35 @@ export default function CoursesLayout({
 }>) {
   const { cid } = useParams();
   const courseId = typeof cid === "string" ? cid : "";
-  const courses = useCoursesStore((state) => state.courses);
-  const course = courses.find((c) => c._id === courseId);
+  const cached = useCoursesStore((state) => state.courses.find((c) => c._id === courseId));
+  const [fetched, setFetched] = useState<Course | undefined>(undefined);
+  const course = cached ?? fetched;
   const [showCourseNav, setShowCourseNav] = useState(true);
   const router = useRouter();
   const { currentUser } = useAccountContext();
   const enrollments = useEnrollmentsStore((state) => state.enrollments);
-  const allowed = !currentUser || isEnrolled(enrollments, currentUser._id, courseId);
+  const setEnrollments = useEnrollmentsStore((state) => state.setEnrollments);
+  const [enrollmentsLoaded, setEnrollmentsLoaded] = useState(false);
+
+  // A refresh inside a course leaves the caches empty, so read the course and enrollments from the server
+  useEffect(() => {
+    if (!courseId) return;
+    client
+      .findCourseById(courseId)
+      .then(setFetched)
+      .catch(() => setFetched(undefined));
+  }, [courseId]);
+  useEffect(() => {
+    if (!currentUser) return;
+    client
+      .findMyEnrollments()
+      .then(setEnrollments)
+      .catch(() => setEnrollments([]))
+      .finally(() => setEnrollmentsLoaded(true));
+  }, [currentUser, setEnrollments]);
+
+  const allowed =
+    !currentUser || !enrollmentsLoaded || isEnrolled(enrollments, currentUser._id, courseId);
   useEffect(() => {
     if (!allowed) router.replace("/dashboard");
   }, [allowed, router]);
