@@ -72,7 +72,7 @@ export default function Profile() {
         id="wd-dob"
         type="date"
         className={field}
-        value={profile.dob ?? ""}
+        value={(profile.dob ?? "").slice(0, 10)}
         onChange={(e) => setProfile({ ...profile, dob: e.target.value })}
       />
       <input

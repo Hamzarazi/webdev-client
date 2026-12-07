@@ -75,11 +75,12 @@ export default function Dashboard() {
   const onToggleEnrollment = async (courseId: string, enrolled: boolean) => {
     if (!currentUser) return;
     try {
-      const updated = enrolled
-        ? await client.unenrollFromCourse(currentUser._id, courseId)
-        : await client.enrollIntoCourse(currentUser._id, courseId);
-      setEnrollments(updated);
-      if (!showAllCourses) await loadCourses();
+      if (enrolled) {
+        await client.unenrollFromCourse(currentUser._id, courseId);
+      } else {
+        await client.enrollIntoCourse(currentUser._id, courseId);
+      }
+      await loadCourses();
     } catch (e) {
       setError(errorMessage(e, "Unable to change enrollment"));
     }
@@ -138,7 +139,7 @@ export default function Dashboard() {
       <input
         type="date"
         className={field}
-        value={course.startDate}
+        value={(course.startDate ?? "").slice(0, 10)}
         onChange={(e) => setCourse({ ...course, startDate: e.target.value })}
         id="wd-course-start-date"
       />

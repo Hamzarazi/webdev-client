@@ -15,7 +15,7 @@ export const signup = async (user: Partial<User>): Promise<User> => {
   const response = await axiosWithCredentials.post(`${USERS_API}/signup`, user);
   return response.data;
 };
-export const updateUser = async (user: User): Promise<User> => {
+export const updateUser = async (user: Partial<User> & { _id: string }): Promise<User> => {
   const response = await axiosWithCredentials.put(`${USERS_API}/${user._id}`, user);
   return response.data;
 };
@@ -29,5 +29,25 @@ export const signout = async () => {
 };
 export const createUser = async (user: Partial<User>): Promise<User> => {
   const response = await axiosWithCredentials.post(USERS_API, user);
+  return response.data;
+};
+export const findAllUsers = async (): Promise<User[]> => {
+  const response = await axiosWithCredentials.get(USERS_API);
+  return response.data;
+};
+export const findUsersByRole = async (role: string): Promise<User[]> => {
+  const response = await axios.get(`${USERS_API}?role=${role}`);
+  return response.data;
+};
+export const findUsersByPartialName = async (name: string): Promise<User[]> => {
+  const response = await axios.get(`${USERS_API}?name=${encodeURIComponent(name)}`);
+  return response.data;
+};
+export const findUserById = async (id: string): Promise<User> => {
+  const response = await axios.get(`${USERS_API}/${id}`);
+  return response.data;
+};
+export const deleteUser = async (userId: string) => {
+  const response = await axios.delete(`${USERS_API}/${userId}`);
   return response.data;
 };
