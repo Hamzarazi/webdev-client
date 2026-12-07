@@ -8,6 +8,7 @@ import {
   type Assignment,
 } from "../../../../store/assignmentsStore";
 import * as client from "../../../client";
+import { useAccountContext } from "../../../../account/AccountContext";
 const input = "w-full rounded border border-neutral-300 px-3 py-2 font-sans text-sm";
 const rowLabel = "w-1/3 shrink-0 pt-2 pr-4 text-right text-sm";
 export default function AssignmentEditor() {
@@ -48,8 +49,11 @@ export default function AssignmentEditor() {
       setError("Unable to save the assignment");
     }
   };
+  const { currentUser } = useAccountContext();
+  const canEdit = currentUser?.role !== "STUDENT";
   return (
     <div id="wd-assignments-editor" className="max-w-3xl">
+      <fieldset disabled={!canEdit} className="m-0 min-w-0 border-0 p-0">
       {error && <p className="mb-3 rounded bg-red-100 px-3 py-2 text-red-800">{error}</p>}
       <label htmlFor="wd-name" className="mb-1 block text-sm">
         Assignment Name
@@ -177,6 +181,7 @@ export default function AssignmentEditor() {
         </div>
       </div>
 
+      </fieldset>
       <hr className="my-4" />
       <div className="flex justify-end gap-2">
         <Link
@@ -186,6 +191,7 @@ export default function AssignmentEditor() {
         >
           Cancel
         </Link>
+        {canEdit && (
         <button
           type="button"
           onClick={save}
@@ -194,6 +200,7 @@ export default function AssignmentEditor() {
         >
           Save
         </button>
+        )}
       </div>
     </div>
   );

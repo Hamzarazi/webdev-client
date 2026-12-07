@@ -9,6 +9,7 @@ export default function Signup() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [verify, setVerify] = useState("");
+  const [role, setRole] = useState("STUDENT");
   const [error, setError] = useState("");
   const { setCurrentUser } = useAccountContext();
   const router = useRouter();
@@ -24,7 +25,7 @@ export default function Signup() {
     try {
       const { _id: _ignored, ...defaults } = emptyUser;
       void _ignored;
-      const current = await client.signup({ ...defaults, username, password });
+      const current = await client.signup({ ...defaults, username, password, role });
       setCurrentUser(current);
       router.push("/account/profile");
     } catch (error) {
@@ -57,6 +58,18 @@ export default function Signup() {
         value={verify}
         onChange={(e) => setVerify(e.target.value)}
       />
+      <label htmlFor="wd-signup-role" className="mb-1 block text-sm">
+        Account type
+      </label>
+      <select
+        id="wd-signup-role"
+        className={field}
+        value={role}
+        onChange={(e) => setRole(e.target.value)}
+      >
+        <option value="STUDENT">Student</option>
+        <option value="FACULTY">Faculty</option>
+      </select>
       <button
         type="button"
         onClick={signup}

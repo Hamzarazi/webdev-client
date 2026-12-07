@@ -73,12 +73,14 @@ export default function Assignments() {
           <span className="rounded-full border border-neutral-400 px-3 py-0.5 text-sm font-normal">
             40% of Total
           </span>
-          <button
-            type="button"
-            className="rounded border border-neutral-300 bg-white px-2 py-0.5 text-sm"
-          >
-            <FaPlus />
-          </button>
+          {canEdit && (
+            <button
+              type="button"
+              className="rounded border border-neutral-300 bg-white px-2 py-0.5 text-sm"
+            >
+              <FaPlus />
+            </button>
+          )}
         </span>
       </h3>
       <ul id="wd-assignment-list" className="m-0 list-none p-0">

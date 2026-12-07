@@ -19,6 +19,7 @@ export default function Dashboard() {
   const [showAllCourses, setShowAllCourses] = useState(false);
   const [error, setError] = useState("");
   const { currentUser } = useAccountContext();
+  const canEdit = currentUser?.role !== "STUDENT";
 
   // Signed in: enrolled courses (or all, when the Enrollments toggle is on). Signed out: all courses.
   const loadCourses = useCallback(async () => {
@@ -103,6 +104,8 @@ export default function Dashboard() {
       </div>
       <hr />
       {error && <p className="mt-2 rounded bg-red-100 px-3 py-2 text-red-800">{error}</p>}
+      {canEdit && (
+        <>
       <h5 className="mt-2 flex flex-wrap items-center gap-2">
         New Course
         <button
@@ -150,6 +153,8 @@ export default function Dashboard() {
         onChange={(e) => setCourse({ ...course, description: e.target.value })}
         id="wd-course-description"
       />
+        </>
+      )}
       <hr />
       <h2 id="wd-dashboard-published">Published Courses ({courses.length})</h2>
       <hr />
@@ -163,8 +168,8 @@ export default function Dashboard() {
             <CourseCard
               key={c._id}
               course={c}
-              onEdit={() => setCourse(c)}
-              onDelete={() => onDeleteCourse(c._id)}
+              onEdit={canEdit ? () => setCourse(c) : undefined}
+              onDelete={canEdit ? () => onDeleteCourse(c._id) : undefined}
               enrolled={enrolled}
               onToggleEnrollment={
                 currentUser ? () => onToggleEnrollment(c._id, Boolean(enrolled)) : undefined

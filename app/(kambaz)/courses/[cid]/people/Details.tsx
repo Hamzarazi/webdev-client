@@ -4,7 +4,7 @@ import { FaCheck, FaUserCircle } from "react-icons/fa";
 import { FaPencil } from "react-icons/fa6";
 import { IoCloseSharp } from "react-icons/io5";
 import * as client from "../../../account/client";
-import type { User } from "../../../account/AccountContext";
+import { useAccountContext, type User } from "../../../account/AccountContext";
 const field = "w-full rounded border border-neutral-300 px-2 py-1 text-sm";
 export default function PeopleDetails({
   uid,
@@ -16,6 +16,8 @@ export default function PeopleDetails({
   const [user, setUser] = useState<Partial<User>>({});
   const [name, setName] = useState("");
   const [editing, setEditing] = useState(false);
+  const { currentUser } = useAccountContext();
+  const canEdit = currentUser?.role === "FACULTY" || currentUser?.role === "ADMIN";
   useEffect(() => {
     if (!uid) return;
     client.findUserById(uid).then((next) => {
@@ -47,7 +49,7 @@ export default function PeopleDetails({
       </div>
       <hr className="my-2" />
       <div className="text-lg text-red-700">
-        {!editing && (
+        {canEdit && !editing && (
           <FaPencil
             onClick={() => setEditing(true)}
             className="wd-edit float-end mt-2 cursor-pointer text-base"
@@ -60,7 +62,7 @@ export default function PeopleDetails({
           />
         )}
         {!editing && (
-          <div onClick={() => setEditing(true)} className="wd-name cursor-pointer">
+          <div onClick={() => canEdit && setEditing(true)} className={`wd-name ${canEdit ? "cursor-pointer" : ""}`}>
             {user.firstName} {user.lastName}
           </div>
         )}
@@ -125,6 +127,7 @@ export default function PeopleDetails({
         </div>
       )}
       <hr className="my-3" />
+      {canEdit && (
       <button
         onClick={() => void deleteUser()}
         type="button"
@@ -132,6 +135,7 @@ export default function PeopleDetails({
       >
         Delete
       </button>
+      )}
       <button
         onClick={onClose}
         type="button"

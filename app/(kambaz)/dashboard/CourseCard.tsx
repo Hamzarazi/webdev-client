@@ -9,8 +9,8 @@ export default function CourseCard({
   onToggleEnrollment,
 }: {
   course: Course;
-  onEdit: () => void;
-  onDelete: () => void;
+  onEdit?: () => void;
+  onDelete?: () => void;
   enrolled?: boolean;
   onToggleEnrollment?: () => void;
 }) {
@@ -40,13 +40,15 @@ export default function CourseCard({
           >
             Go
           </button>
+          {onEdit && onDelete && (
+            <>
           <button
             type="button"
             id="wd-edit-course-click"
             className="ms-2 inline-flex items-center justify-center rounded bg-yellow-400 px-3 py-1.5 text-sm font-medium"
             onClick={(event) => {
               event.preventDefault();
-              onEdit();
+              onEdit?.();
             }}
           >
             Edit
@@ -57,11 +59,13 @@ export default function CourseCard({
             className="ms-2 inline-flex items-center justify-center rounded bg-red-600 px-3 py-1.5 text-sm font-medium text-white"
             onClick={(event) => {
               event.preventDefault();
-              onDelete();
+              onDelete?.();
             }}
           >
             Delete
           </button>
+            </>
+          )}
           {onToggleEnrollment && (
             <button
               type="button"

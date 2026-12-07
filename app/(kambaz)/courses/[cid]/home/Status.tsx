@@ -1,4 +1,6 @@
+"use client";
 import type { ReactNode } from "react";
+import { useAccountContext } from "../../../account/AccountContext";
 import { MdDoNotDisturbAlt, MdOutlineCloudDownload } from "react-icons/md";
 import { BiImport } from "react-icons/bi";
 import {
@@ -31,6 +33,9 @@ function StatusButton({
   );
 }
 export default function CourseStatus() {
+  const { currentUser } = useAccountContext();
+  // Publishing and importing content are faculty actions
+  if (currentUser?.role === "STUDENT") return null;
   return (
     <div id="wd-course-status">
       <h2 className="mb-3 text-xl font-semibold">Course Status</h2>
